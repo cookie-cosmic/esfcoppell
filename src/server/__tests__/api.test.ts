@@ -16,6 +16,7 @@ process.env.MEMBER_COOKIE_SECRET = 'test-secret';
 process.env.ADMIN_PIN = '123456';
 
 const { db, closeDatabase } = await import('../db.js');
+const { serializeCsv } = await import('../lib/csv.js');
 const { hashPassword } = await import('../lib/passwords.js');
 const { createSession, SESSION_COOKIE } = await import('../lib/auth.js');
 const { default: app } = await import('../app.js');
@@ -35,10 +36,19 @@ async function req(method: string, p: string, opts: { body?: unknown; cookie?: s
   });
 
   const setCookie = res.headers.getSetCookie?.() ?? [];
+  const bytes = new Uint8Array(await res.clone().arrayBuffer());
   let text = await res.text();
   let json: any = null;
   try { json = JSON.parse(text); } catch { json = text; }
-  return { status: res.status, json, setCookie };
+  return {
+    status: res.status,
+    json,
+    text,
+    bytes,
+    setCookie,
+    contentType: res.headers.get('content-type'),
+    contentDisposition: res.headers.get('content-disposition'),
+  };
 }
 
 const cookieFrom = (setCookie: string[]) => setCookie.map((c) => c.split(';')[0]).join('; ');
@@ -80,6 +90,10 @@ test('health endpoint responds', async () => {
   const r = await req('GET', '/api/health');
   assert.equal(r.status, 200);
   assert.equal(r.json.ok, true);
+});
+
+test('CSV serialization quotes special characters and prevents spreadsheet formulas', () => {
+  assert.equal(serializeCsv([['name', 'note'], ['=1+1', 'A, "quoted"\r\nline']]), '\uFEFF"name","note"\r\n"\'=1+1","A, ""quoted""\r\nline"\r\n');
 });
 
 test('public site content is available anonymously', async () => {
@@ -198,6 +212,32 @@ test('owner can log in; reviewer role is enforced on settings', async () => {
 
   const putAsReviewer = await req('PUT', '/api/admin/settings/directory_visibility', { cookie: reviewerCookie, body: { value: 'private' } });
   assert.equal(putAsReviewer.status, 403);
+});
+
+test('CSV export endpoints require authorization and return complete downloadable CSVs', async () => {
+  const anonymousSubmission = await req('GET', '/api/admin/submissions/export.csv');
+  assert.equal(anonymousSubmission.status, 401);
+  const anonymousVolunteers = await req('GET', '/api/admin/students/export.csv');
+  assert.equal(anonymousVolunteers.status, 401);
+
+  const submissions = await req('GET', '/api/admin/submissions/export.csv', { cookie: ownerCookie });
+  assert.equal(submissions.status, 200);
+  assert.match(submissions.contentType ?? '', /text\/csv/i);
+  assert.match(submissions.contentDisposition ?? '', /attachment; filename="approval-history-/);
+  assert.deepEqual(Array.from(submissions.bytes.slice(0, 3)), [0xef, 0xbb, 0xbf]);
+  assert.ok(submissions.text.startsWith('"submission_id"'));
+  assert.match(submissions.text, /"decline_or_correction_reason"/);
+  assert.match(submissions.text, /test\.student@example\.org/);
+
+  const volunteers = await req('GET', '/api/admin/students/export.csv', { cookie: ownerCookie });
+  assert.equal(volunteers.status, 200);
+  assert.match(volunteers.contentType ?? '', /text\/csv/i);
+  assert.match(volunteers.contentDisposition ?? '', /attachment; filename="volunteers-/);
+  assert.deepEqual(Array.from(volunteers.bytes.slice(0, 3)), [0xef, 0xbb, 0xbf]);
+  assert.ok(volunteers.text.startsWith('"volunteer_id"'));
+  assert.match(volunteers.text, /"total_approved_hours"/);
+  assert.match(volunteers.text, /test\.student@example\.org/);
+  assert.equal((volunteers.text.match(/test\.student@example\.org/g) ?? []).length, 1, 'volunteer export contains one row per volunteer');
 });
 
 test('reviewer can approve; approval is atomic, creates record, and is idempotent', async () => {

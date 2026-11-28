@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { api, ApiError } from '../../lib/api';
+import { api, ApiError, downloadFile } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { LEVEL_LABEL, STATUS_LABEL, fmtDate, fmtHours, medalProgress } from '../../lib/format';
 import { ConfirmDialog, EmptyState, ErrorNote, Field, Loading, Modal, ProgressBar, useToast } from '../../components/ui';
@@ -12,6 +12,7 @@ export default function Volunteers() {
   const [includeInactive, setIncludeInactive] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const { data: config } = useApi<any>('/api/config');
   const query = useMemo(
     () => `/api/admin/students?search=${encodeURIComponent(search)}&level=${encodeURIComponent(level)}&sort=${sort}&includeInactive=${includeInactive}`,
@@ -19,6 +20,16 @@ export default function Volunteers() {
   );
   const { data, loading, error, reload } = useApi<any[]>(query);
   const toast = useToast();
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      await downloadFile('/api/admin/students/export.csv', 'volunteers.csv');
+    } catch (e) {
+      toast('error', e instanceof ApiError ? e.message : 'CSV export failed.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <>
@@ -27,7 +38,9 @@ export default function Volunteers() {
         <span className="spacer" />
         <div className="tabs" role="tablist"><span className="active">Volunteer records</span></div>
         <button className="btn btn-primary btn-sm" onClick={() => setAdding(true)}><IconPlus width={15} height={15} /> Add student</button>
-        <a className="btn btn-outline btn-sm" href="/api/admin/students/export.csv">Export CSV</a>
+        <button className="btn btn-outline btn-sm" onClick={exportCsv} disabled={exporting}>
+          {exporting ? <span className="spinner" /> : null} Export CSV
+        </button>
       </div>
       <div className="toolbar">
         <input className="input" placeholder="Search name or email…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search students" />

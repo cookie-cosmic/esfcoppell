@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { api, ApiError } from '../../lib/api';
+import { api, ApiError, downloadFile } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { LEVEL_LABEL, STATUS_LABEL, fmtDate, fmtHours } from '../../lib/format';
 import { ConfirmDialog, EmptyState, ErrorNote, Field, Loading, Modal, useToast } from '../../components/ui';
 import { IconCheck, IconEdit, IconX } from '../../components/icons';
 
 export default function Approvals() {
+  const toast = useToast();
   const [status, setStatus] = useState('pending');
   const [search, setSearch] = useState('');
   const [level, setLevel] = useState('');
@@ -16,6 +17,7 @@ export default function Approvals() {
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkPrompt, setBulkPrompt] = useState(false);
   const [tab, setTab] = useState<'queue' | 'history'>('queue');
+  const [exporting, setExporting] = useState(false);
   const query = useMemo(
     () => `/api/admin/submissions?status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}&level=${encodeURIComponent(level)}&event=${encodeURIComponent(event)}&from=${from}&to=${to}`,
     [status, search, level, event, from, to]
@@ -39,7 +41,19 @@ export default function Approvals() {
     setSelected([]);
     reload();
   };
-  const exportUrl = `/api/admin/submissions/export.csv${tab === 'history' ? '?status=approved' : ''}`;
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      await downloadFile(
+        `/api/admin/submissions/export.csv${tab === 'history' ? '?status=approved' : ''}`,
+        tab === 'history' ? 'approval-history.csv' : 'submissions.csv'
+      );
+    } catch (e) {
+      toast('error', e instanceof ApiError ? e.message : 'CSV export failed.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <>
@@ -50,7 +64,9 @@ export default function Approvals() {
           <button className={tab === 'history' ? 'active' : ''} onClick={() => { setTab('history'); setStatus('approved'); }}>Approver sheet</button>
         </div>
         <button className="btn btn-primary" onClick={() => { setTab('queue'); setStatus('pending'); setBulkPrompt(true); }}><IconCheck width={16} height={16} /> Mass approval</button>
-        <a className="btn btn-outline" href={exportUrl}>Export CSV</a>
+        <button className="btn btn-outline" onClick={exportCsv} disabled={exporting}>
+          {exporting ? <span className="spinner" /> : null} Export CSV
+        </button>
         <span className="muted small">Approvals are atomic, idempotent, and audited.</span>
       </div>
       <section className="card card-pad" style={{ marginBottom: 16, border: '2px solid var(--crimson)' }}>
