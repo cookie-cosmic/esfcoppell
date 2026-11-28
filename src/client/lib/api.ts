@@ -13,6 +13,10 @@ export const SESSION_EXPIRED_EVENT = 'es:session-expired';
 
 const BASE = (import.meta as any).env?.VITE_API_BASE ?? '';
 export async function downloadFile(path: string, fallbackFilename: string): Promise<void> {
+  const isXlsx = fallbackFilename.toLowerCase().endsWith('.xlsx');
+  const expectedType = isXlsx
+    ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    : 'text/csv';
   const headers: Record<string, string> = {};
   const token = path.startsWith('/api/admin') ? staffToken.get() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -25,17 +29,17 @@ export async function downloadFile(path: string, fallbackFilename: string): Prom
       headers: Object.keys(headers).length ? headers : undefined,
     });
   } catch {
-    throw new ApiError(0, 'Could not reach the API to download the CSV. Please try again.');
+    throw new ApiError(0, 'Could not reach the API to download the export. Please try again.');
   }
 
   if (!response.ok) {
     const text = await response.text();
-    let message = `CSV download failed (${response.status}).`;
+    let message = `Export download failed (${response.status}).`;
     try {
       const error = JSON.parse(text);
       if (typeof error?.error === 'string') message = error.error;
     } catch {
-      if (response.status === 404) message = 'CSV export endpoint was not found. Refresh the site and try again.';
+      if (response.status === 404) message = 'Export endpoint was not found. Refresh the site and try again.';
     }
     if (response.status === 401 && path.startsWith('/api/admin')) {
       staffToken.set(null);
@@ -45,9 +49,9 @@ export async function downloadFile(path: string, fallbackFilename: string): Prom
   }
 
   const contentType = response.headers.get('content-type') ?? '';
-  if (!contentType.toLowerCase().includes('text/csv')) {
+  if (!contentType.toLowerCase().includes(expectedType)) {
     const body = await response.text();
-    throw new ApiError(502, `The export endpoint returned ${contentType || 'an unknown format'}, not CSV. ${body.slice(0, 160)}`);
+    throw new ApiError(502, `The export endpoint returned ${contentType || 'an unknown format'}, not ${isXlsx ? 'an Excel workbook' : 'CSV'}. ${body.slice(0, 160)}`);
   }
 
   const disposition = response.headers.get('content-disposition') ?? '';

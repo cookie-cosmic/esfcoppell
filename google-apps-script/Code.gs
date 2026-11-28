@@ -1,9 +1,6 @@
 const DEFAULT_SUBMISSION_TAB = 'Submissions';
 const DEFAULT_VOLUNTEER_TAB = 'Volunteers';
-
-// Optional for standalone Apps Script projects. Leave blank when the script is bound to the sheet.
-// In Project Settings, a Script Property named SPREADSHEET_ID can also be used.
-const SPREADSHEET_ID = '';
+const SPREADSHEET_ID = '1Vk8QSmmhhdclSGxbqKJfFV9p-9ARJN_QAPDAypwvKOQ';
 
 function getSpreadsheet() {
   const configuredId = SPREADSHEET_ID || PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
@@ -19,6 +16,8 @@ function getSpreadsheet() {
 function doPost(e) {
   try {
     const request = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const expectedToken = PropertiesService.getScriptProperties().getProperty('GOOGLE_SHEETS_WEBHOOK_TOKEN');
+    if (!expectedToken || request.token !== expectedToken) return json({ ok: false, error: 'Unauthorized.' });
     const spreadsheet = getSpreadsheet();
     if (!spreadsheet) return json({ ok: false, error: 'Set SPREADSHEET_ID or bind this script to the destination spreadsheet.' });
 
@@ -65,7 +64,11 @@ function upsertSubmission(spreadsheet, sheetName, submission) {
     'approval_first_name', 'approval_last_name'
   ];
   const values = headers.map((header) => {
-    const value = submission[header === 'approval_status' ? 'status' : header];
+    const source = header === 'submission_id' ? 'id'
+      : header === 'approval_status' ? 'status'
+        : header === 'submitted_at' ? 'created_at'
+          : header;
+    const value = submission[source];
     return value == null ? '' : value;
   });
   upsertRow(spreadsheet, sheetName, 'submission_id', submission.id, headers, values);

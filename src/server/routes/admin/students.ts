@@ -5,6 +5,7 @@ import { requireRole } from '../../lib/auth.js';
 import { reverseRecord, restoreRecord, correctRecord } from '../../lib/submissions.js';
 import { syncVolunteerToGoogleSheet, deleteVolunteerFromGoogleSheet } from '../../lib/google-sheets.js';
 import { serializeCsv } from '../../lib/csv.js';
+import { serializeXlsx } from '../../lib/xlsx.js';
 
 export const studentsRouter = Router();
 
@@ -72,6 +73,39 @@ studentsRouter.get(
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="volunteers-${new Date().toISOString().slice(0, 10)}.csv"`);
     res.send(Buffer.from(csv, 'utf8'));
+  })
+);
+
+studentsRouter.get(
+  '/export.xlsx',
+  ah(async (req, res) => {
+    requireRole(req, 'admin', 'owner');
+    const rows = db
+      .prepare(
+        `SELECT st.id, st.first_name, st.last_name, st.email, st.school_level, st.active,
+                st.created_at, st.updated_at,
+                COALESCE((SELECT SUM(sr.hours) FROM service_records sr WHERE sr.student_id = st.id AND sr.status='active'),0) AS total_hours,
+                (SELECT COUNT(*) FROM submissions s WHERE s.student_id = st.id AND s.status IN ('pending','correction_requested')) AS pending_n,
+                (SELECT COUNT(*) FROM submissions s WHERE s.student_id = st.id AND s.status = 'approved') AS approved_n,
+                (SELECT COUNT(*) FROM submissions s WHERE s.student_id = st.id AND s.status = 'declined') AS declined_n
+         FROM students st
+         ORDER BY st.last_name, st.first_name`
+      )
+      .all() as any[];
+    const headers = [
+      'volunteer_id', 'first_name', 'last_name', 'email', 'school_level',
+      'active', 'total_approved_hours', 'pending_submission_count',
+      'approved_submission_count', 'declined_submission_count', 'created_at', 'updated_at',
+    ];
+    const values = rows.map((row) => [
+      row.id, row.first_name, row.last_name, row.email, row.school_level,
+      row.active ? 'yes' : 'no', row.total_hours, row.pending_n, row.approved_n,
+      row.declined_n, row.created_at, row.updated_at,
+    ]);
+    const workbook = await serializeXlsx('Volunteers', headers, values);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="volunteers-${new Date().toISOString().slice(0, 10)}.xlsx"`);
+    res.send(workbook);
   })
 );
 

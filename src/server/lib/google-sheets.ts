@@ -1,16 +1,17 @@
 import { db } from '../db.js';
 
 const SHEETS_URL = process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim();
+const SHEETS_TOKEN = process.env.GOOGLE_SHEETS_WEBHOOK_TOKEN?.trim();
 const SHEET_TAB = process.env.GOOGLE_SHEETS_TAB?.trim() || 'Submissions';
 export const googleSheetsState = {
-  configured: Boolean(SHEETS_URL),
+  configured: Boolean(SHEETS_URL && SHEETS_TOKEN),
   last_attempt_at: null as string | null,
   last_success_at: null as string | null,
   last_error: null as string | null,
 };
 let retryScheduled = false;
 function scheduleSheetsRetry() {
-  if (retryScheduled || !SHEETS_URL) return;
+  if (retryScheduled || !SHEETS_URL || !SHEETS_TOKEN) return;
   retryScheduled = true;
   setTimeout(() => {
     retryScheduled = false;
@@ -19,7 +20,7 @@ function scheduleSheetsRetry() {
 }
 
 async function post(payload: Record<string, unknown>, label: string): Promise<boolean> {
-  if (!SHEETS_URL) return false;
+  if (!SHEETS_URL || !SHEETS_TOKEN) return false;
   googleSheetsState.last_attempt_at = new Date().toISOString();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
@@ -27,7 +28,7 @@ async function post(payload: Record<string, unknown>, label: string): Promise<bo
     const response = await fetch(SHEETS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, token: SHEETS_TOKEN }),
       signal: controller.signal,
     });
     const body = await response.text();
@@ -98,7 +99,7 @@ export async function deleteVolunteerFromGoogleSheet(studentId: string): Promise
 }
 
 export async function syncAllGoogleSheets(): Promise<void> {
-  if (!SHEETS_URL) return;
+  if (!SHEETS_URL || !SHEETS_TOKEN) return;
   const submissions = db.prepare(`
     SELECT s.id, st.first_name, st.last_name, st.email, st.school_level,
       s.event_name, s.event_type, s.event_date, s.start_time, s.end_time,

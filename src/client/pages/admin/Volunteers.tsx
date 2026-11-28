@@ -13,6 +13,7 @@ export default function Volunteers() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportingSheets, setExportingSheets] = useState(false);
   const { data: config } = useApi<any>('/api/config');
   const query = useMemo(
     () => `/api/admin/students?search=${encodeURIComponent(search)}&level=${encodeURIComponent(level)}&sort=${sort}&includeInactive=${includeInactive}`,
@@ -30,6 +31,16 @@ export default function Volunteers() {
       setExporting(false);
     }
   };
+  const exportSheets = async () => {
+    setExportingSheets(true);
+    try {
+      await downloadFile('/api/admin/students/export.xlsx', 'volunteers.xlsx');
+    } catch (e) {
+      toast('error', e instanceof ApiError ? e.message : 'Google Sheets export failed.');
+    } finally {
+      setExportingSheets(false);
+    }
+  };
 
   return (
     <>
@@ -40,6 +51,9 @@ export default function Volunteers() {
         <button className="btn btn-primary btn-sm" onClick={() => setAdding(true)}><IconPlus width={15} height={15} /> Add student</button>
         <button className="btn btn-outline btn-sm" onClick={exportCsv} disabled={exporting}>
           {exporting ? <span className="spinner" /> : null} Export CSV
+        </button>
+        <button className="btn btn-outline btn-sm" onClick={exportSheets} disabled={exportingSheets} title="Downloads an Excel workbook you can open or import in Google Sheets.">
+          {exportingSheets ? <span className="spinner" /> : null} Google Sheets (.xlsx)
         </button>
       </div>
       <div className="toolbar">

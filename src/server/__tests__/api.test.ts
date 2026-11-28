@@ -17,6 +17,7 @@ process.env.ADMIN_PIN = '123456';
 
 const { db, closeDatabase } = await import('../db.js');
 const { serializeCsv } = await import('../lib/csv.js');
+const { default: ExcelJS } = await import('exceljs');
 const { hashPassword } = await import('../lib/passwords.js');
 const { createSession, SESSION_COOKIE } = await import('../lib/auth.js');
 const { default: app } = await import('../app.js');
@@ -214,11 +215,15 @@ test('owner can log in; reviewer role is enforced on settings', async () => {
   assert.equal(putAsReviewer.status, 403);
 });
 
-test('CSV export endpoints require authorization and return complete downloadable CSVs', async () => {
+test('CSV and Google Sheets exports are authorized, complete, and downloadable', async () => {
   const anonymousSubmission = await req('GET', '/api/admin/submissions/export.csv');
   assert.equal(anonymousSubmission.status, 401);
   const anonymousVolunteers = await req('GET', '/api/admin/students/export.csv');
   assert.equal(anonymousVolunteers.status, 401);
+  const anonymousSubmissionWorkbook = await req('GET', '/api/admin/submissions/export.xlsx');
+  assert.equal(anonymousSubmissionWorkbook.status, 401);
+  const anonymousVolunteerWorkbook = await req('GET', '/api/admin/students/export.xlsx');
+  assert.equal(anonymousVolunteerWorkbook.status, 401);
 
   const submissions = await req('GET', '/api/admin/submissions/export.csv', { cookie: ownerCookie });
   assert.equal(submissions.status, 200);
@@ -238,6 +243,31 @@ test('CSV export endpoints require authorization and return complete downloadabl
   assert.match(volunteers.text, /"total_approved_hours"/);
   assert.match(volunteers.text, /test\.student@example\.org/);
   assert.equal((volunteers.text.match(/test\.student@example\.org/g) ?? []).length, 1, 'volunteer export contains one row per volunteer');
+
+  const submissionWorkbookResponse = await req('GET', '/api/admin/submissions/export.xlsx', { cookie: ownerCookie });
+  assert.equal(submissionWorkbookResponse.status, 200);
+  assert.match(submissionWorkbookResponse.contentType ?? '', /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/i);
+  assert.match(submissionWorkbookResponse.contentDisposition ?? '', /attachment; filename="approval-history-/);
+  assert.deepEqual(Array.from(submissionWorkbookResponse.bytes.slice(0, 4)), [0x50, 0x4b, 0x03, 0x04]);
+  const submissionWorkbook = new ExcelJS.Workbook();
+  await submissionWorkbook.xlsx.load(Buffer.from(submissionWorkbookResponse.bytes) as unknown as Parameters<typeof submissionWorkbook.xlsx.load>[0]);
+  const submissionsSheet = submissionWorkbook.getWorksheet('Submissions');
+  assert.ok(submissionsSheet);
+  assert.equal(submissionsSheet.getCell('A1').value, 'submission_id');
+  assert.ok(submissionsSheet.getRows(2, submissionsSheet.rowCount - 1)?.some((row) => row.getCell(4).value === 'test.student@example.org'));
+
+  const volunteerWorkbookResponse = await req('GET', '/api/admin/students/export.xlsx', { cookie: ownerCookie });
+  assert.equal(volunteerWorkbookResponse.status, 200);
+  assert.match(volunteerWorkbookResponse.contentType ?? '', /application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet/i);
+  assert.match(volunteerWorkbookResponse.contentDisposition ?? '', /attachment; filename="volunteers-/);
+  const volunteerWorkbook = new ExcelJS.Workbook();
+  await volunteerWorkbook.xlsx.load(Buffer.from(volunteerWorkbookResponse.bytes) as unknown as Parameters<typeof volunteerWorkbook.xlsx.load>[0]);
+  const volunteersSheet = volunteerWorkbook.getWorksheet('Volunteers');
+  assert.ok(volunteersSheet);
+  assert.equal(volunteersSheet.getCell('A1').value, 'volunteer_id');
+  const testVolunteerRow = volunteersSheet.getRows(2, volunteersSheet.rowCount - 1)?.find((row) => row.getCell(4).value === 'test.student@example.org');
+  assert.ok(testVolunteerRow);
+  assert.equal(typeof testVolunteerRow.getCell(7).value, 'number', 'approved hours remain numeric in the spreadsheet');
 });
 
 test('reviewer can approve; approval is atomic, creates record, and is idempotent', async () => {

@@ -18,6 +18,7 @@ export default function Approvals() {
   const [bulkPrompt, setBulkPrompt] = useState(false);
   const [tab, setTab] = useState<'queue' | 'history'>('queue');
   const [exporting, setExporting] = useState(false);
+  const [exportingSheets, setExportingSheets] = useState(false);
   const query = useMemo(
     () => `/api/admin/submissions?status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}&level=${encodeURIComponent(level)}&event=${encodeURIComponent(event)}&from=${from}&to=${to}`,
     [status, search, level, event, from, to]
@@ -54,6 +55,19 @@ export default function Approvals() {
       setExporting(false);
     }
   };
+  const exportSheets = async () => {
+    setExportingSheets(true);
+    try {
+      await downloadFile(
+        `/api/admin/submissions/export.xlsx${tab === 'history' ? '?status=approved' : ''}`,
+        tab === 'history' ? 'approval-history.xlsx' : 'submissions.xlsx'
+      );
+    } catch (e) {
+      toast('error', e instanceof ApiError ? e.message : 'Google Sheets export failed.');
+    } finally {
+      setExportingSheets(false);
+    }
+  };
 
   return (
     <>
@@ -66,6 +80,9 @@ export default function Approvals() {
         <button className="btn btn-primary" onClick={() => { setTab('queue'); setStatus('pending'); setBulkPrompt(true); }}><IconCheck width={16} height={16} /> Mass approval</button>
         <button className="btn btn-outline" onClick={exportCsv} disabled={exporting}>
           {exporting ? <span className="spinner" /> : null} Export CSV
+        </button>
+        <button className="btn btn-outline" onClick={exportSheets} disabled={exportingSheets} title="Downloads an Excel workbook you can open or import in Google Sheets.">
+          {exportingSheets ? <span className="spinner" /> : null} Google Sheets (.xlsx)
         </button>
         <span className="muted small">Approvals are atomic, idempotent, and audited.</span>
       </div>

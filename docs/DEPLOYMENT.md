@@ -137,17 +137,19 @@ the owner identity.
 - Optional: transactional email for status notifications (currently statuses are pulled
   by the first-submission PIN or submission email address — no email service required).
 - Optional: Google Sheets backup. Set the server-only `GOOGLE_SHEETS_WEBHOOK_URL` to the
-  deployed Apps Script `/exec` URL and `GOOGLE_SHEETS_TAB=Submissions`. The API sends an
+  deployed Apps Script `/exec` URL, set the same high-entropy secret in the Render
+  `GOOGLE_SHEETS_WEBHOOK_TOKEN` variable and the Apps Script `GOOGLE_SHEETS_WEBHOOK_TOKEN`
+  Script Property, and set `GOOGLE_SHEETS_TAB=Submissions`. The API sends an
   upsert after each submission and status change, including the current `status` column.
   The matching handler is provided in [google-apps-script/Code.gs](../google-apps-script/Code.gs):
   paste it into the Apps Script project, save it, then choose **Deploy > Manage deployments >
   Edit**, select **Web app**, set **Execute as: Me** and **Who has access: Anyone**, choose
   **New version**, and deploy. Use the resulting `/exec` URL. The endpoint must return JSON
   with `{ "ok": true }`; an HTML error page is treated as a failed backup. The handler creates
-  the `Submissions` tab automatically if it does not exist. If the Apps Script project is
-  standalone rather than opened from the spreadsheet, set `SPREADSHEET_ID` at the top of
-  `Code.gs` to the spreadsheet ID (the value between `/d/` and `/edit` in its URL), or add
-  a Script Property with that name.
+  the `Submissions` tab automatically if it does not exist. The script checks the shared
+  token before accepting writes or deletes; keep the Script Property and Render variable
+  private and identical. The spreadsheet ID is configured in `Code.gs` so this backup
+  always targets the intended workbook.
   Replace the entire Apps Script editor contents with [google-apps-script/Code.gs](../google-apps-script/Code.gs);
   do not wrap `doPost` or `doGet` inside `myFunction()`. Save, edit the active Web app deployment,
   choose **New version**, and deploy. The existing deployment URL must be the active new version
