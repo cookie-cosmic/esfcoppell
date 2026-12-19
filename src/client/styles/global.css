@@ -701,8 +701,11 @@ a, button, input, select, textarea, label, .badge, .progress, .tabs button, .cod
 .pyr-row.one { grid-template-columns: minmax(280px, 340px); }
 .pyr-row.two { grid-template-columns: repeat(2, minmax(260px, 330px)); }
 .pyr-row.pair { grid-template-columns: repeat(2, minmax(260px, 330px)); justify-content: center; }
-.pyr-row.three { grid-template-columns: repeat(3, minmax(250px, 320px)); }
+.pyr-row.three { grid-template-columns: repeat(3, minmax(250px, 320px)); width: fit-content; max-width: 100%; margin-inline: auto; }
 @media (max-width: 1000px) { .pyr-row.three { grid-template-columns: repeat(2, minmax(250px, 340px)); } }
+@media (min-width: 641px) and (max-width: 1000px) {
+  .pyr-tier.t4 .pyr-row.three > :nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 340px); }
+}
 @media (max-width: 640px) {
   .pyr-row.one, .pyr-row.two, .pyr-row.pair, .pyr-row.three { grid-template-columns: minmax(0, 1fr); max-width: 360px; margin: 0 auto; }
   .pyramid { gap: 62px; }

@@ -4,14 +4,25 @@ import { initials } from '../lib/format';
 import { ErrorNote, Loading, SmartImage } from '../components/ui';
 import { IconMail, IconArrow, SmileMark } from '../components/icons';
 
-/** One accent colour per leadership seat, in position order (1 → 9). */
+/** One accent colour per leadership seat, in position order. */
 const SEAT_COLORS = ['#c8102e', '#4ba3e3', '#ef0a71', '#f0822f', '#7b5ea7', '#1d9e6c', '#e5484d', '#2f80c9', '#b0175a'];
+const TEAM_PORTRAITS: Record<string, string> = {
+  'Manasvi Nalasani': '/assets/team/manasvi-nalasani.png?v=3',
+  'Koshika Praveen': '/assets/team/koshika-praveen.png?v=3',
+  'Sarish Dinesh Kumar': '/assets/team/sarish-dinesh-kumar.png?v=3',
+  'Nithiksha Saravanakumar': '/assets/team/nithiksha-saravanakumar.png?v=3',
+  'Adweik Nake': '/assets/team/adweik-nake.png?v=3',
+  'Anwita Pillai': '/assets/team/anwita-pillai.png?v=3',
+  'Siyona Sahu': '/assets/team/siyona-sahu.png?v=3',
+  'Kavya Passi': '/assets/team/kavya-passi.png?v=3',
+};
 
 function Seat({ m, index, lead }: { m: any; index: number; lead?: boolean }) {
   const accent = SEAT_COLORS[index % SEAT_COLORS.length];
   const contactHref = m.contact_url || (m.email ? `mailto:${m.email}` : null);
   const num = String((m.order ?? index) + 1).padStart(2, '0');
   const style = { '--accent': accent } as React.CSSProperties;
+  const portrait = TEAM_PORTRAITS[m.name] || assetUrl(m.photo_url);
 
   if (m.vacant) {
     return (
@@ -27,8 +38,8 @@ function Seat({ m, index, lead }: { m: any; index: number; lead?: boolean }) {
   return (
     <article className={`seat ${lead ? 'seat-lead' : ''}`} style={style}>
       <div className="seat-avatar">
-        {m.photo_url ? (
-          <SmartImage className="seat-photo" src={assetUrl(m.photo_url)} alt={m.photo_alt || m.name} style={{ objectPosition: m.photo_position ?? '50% 50%' }} />
+        {portrait ? (
+          <SmartImage className="seat-photo" src={portrait} alt={m.photo_alt || m.name} style={{ objectPosition: TEAM_PORTRAITS[m.name] ? '50% 50%' : m.photo_position ?? '50% 50%' }} />
         ) : (
           <div className="seat-initials" aria-hidden="true">{initials(m.name || m.position)}</div>
         )}
