@@ -62,8 +62,8 @@ npm run lint             # type-checks server + client
 
 - **Home** – hero, admin-controlled featured event, editable mission, goal cards, live
   statistics (derived from the database), featured programs/events, gallery, join CTA.
-- **Meet the Team** – nine leadership positions in the required default order
-  (President → Vice President → Co-Vice President → six Directors), vacancy support.
+- **Meet the Team** – eight leadership positions in the chapter hierarchy
+  (President → Vice Presidents → five Directors), vacancy support.
 - **Programs & Events** – Section A active activities, Section B upcoming events
   (chronological), Section C past events & achievements (photos, attendance, approved hours).
 - **Volunteer Hours** – submission form (client + server validation), first-submission PIN or email lookup,

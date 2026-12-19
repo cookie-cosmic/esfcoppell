@@ -100,17 +100,16 @@ stats.forEach(([label, kind, key, val, suffix], i) => {
   );
 });
 
-/* ---------- leadership team (nine positions, default order) ---------- */
+/* ---------- leadership team (eight positions, default order) ---------- */
 const team: [string, string, string, string, string, number, number][] = [
-  ['President', 'Priya Raman', 'Hi! I’m Priya — a Coppell High senior who believes service is the best way to lead. I started our chapter’s hospital pen-pal program and I’m excited to grow our impact this year.', 'president@endlesssmiles-coppell.org', '', 0, 0],
-  ['Vice President', 'Daniel Okafor', 'I coordinate our volunteer calendar and keep every event running on time. If you see a clipboard at an event, it’s probably mine.', 'vp@endlesssmiles-coppell.org', '', 1, 0],
-  ['Co-Vice President', 'Sofia Martinez', 'As Co-VP I focus on member experience — onboarding new volunteers, planning socials, and making sure every voice is heard.', 'covp@endlesssmiles-coppell.org', '', 2, 0],
-  ['Director of Fundraising', 'Ethan Zhao', 'I lead bake sales, charity runs, and donor outreach. Last year our fundraisers covered gifts for 40 wish recipients.', 'fundraising@endlesssmiles-coppell.org', '', 3, 0],
-  ['Director of Operations', 'Ava Thompson', 'Logistics, supplies, schedules — I make sure every service kit is packed and every room is booked before event day.', 'operations@endlesssmiles-coppell.org', '', 4, 0],
-  ['Director of Finances', 'Noah Patel', 'I track every dollar raised and spent, publish our quarterly budget summary, and keep us transparent and accountable.', 'finances@endlesssmiles-coppell.org', '', 5, 0],
-  ['Director of Marketing', 'Maya Krishnan', 'I run our social media, design posters, and photograph our events so the whole community can see the smiles we make.', 'marketing@endlesssmiles-coppell.org', '', 6, 0],
-  ['Director of Programs', 'Lucas Nguyen', 'From Smile Sessions to STEAM camps, I design the programs where our volunteers earn hours and make memories.', 'programs@endlesssmiles-coppell.org', '', 7, 0],
-  ['Director of Membership', 'Grace Kim', 'New members are my favorite people. I handle applications, school-level groups, and the silver & gold medal track.', 'membership@endlesssmiles-coppell.org', '', 8, 0],
+  ['President', 'Manasvi Nalasani', "Hi! I'm Manasvi, a sophomore at CHS. I just moved here from Austin, but I started the Endless Smiles Foundation a couple of years ago to help children in my community who were facing medical difficulties. I'm really excited to work with y'all to help these kids!!", '', '', 0, 0],
+  ['Vice President', 'Koshika Praveen', "Hi! I'm Koshika, and I'm also a sophomore at CHS. I'm really excited to be part of ESF and work with all of you guys to make a positive impact on our community. Some of my interests are photography and drawing. I'm looking forward to meet all of you and make a difference to our community.", '', '', 1, 0],
+  ['Co-Vice President', 'Sarish Dinesh Kumar', "Hi! I'm Sarish, and I'm a junior at CHS. I'm really excited to be part of ESF and make a big impact on the society around us. I believe that we should be able to make a positive impact on our society. My hobbies include soccer, reading, and researching. I am currently training for Ironman 70.3. I am excited to meet all of you.", '', '', 2, 0],
+  ['Director of Marketing', 'Nithiksha Saravanakumar', "Hi, I'm Nithiksha Saravanakumar, and I'm a sophomore at CHS! I enjoy playing pickleball and taking pictures! I joined Endless Smiles to help raise awareness and make a positive impact on children's lives!! I'm so excited to be a part of the Endless Smiles community!!", '', '', 3, 0],
+  ['Director of Events', 'Adweik Nake', "Hi Everyone, I'm Adweik and I'm a sophomore here at CHS! I'm excited to get events rolling, and start helping children one step at a time through endless smiles! I hope to work with all of you to make this a memorable and impactful year, worth remembering!", '', '', 4, 0],
+  ['Director of Membership', 'Anwita Pillai', "Hello, I'm Anwita and I'm a sophomore at CHS! My hobbies include reading and playing the piano. I'm glad to be involved with Endless Smiles and I'm looking forward to connecting with others, and being a part of something that brings joy to kids.", '', '', 5, 0],
+  ['Director of Fundraising', 'Siyona Sahu', "Hi, my name is Siyona. I am a sophomore at CHS. I joined Endless Smiles to be a part of a mission that makes children in need have a reason to smile. My hobbies are dancing, indulging in cinema, and trying new cuisines. Excited to raise money with y'all!", '', '', 6, 0],
+  ['Director of Operations', 'Kavya Passi', "Hi, My name is Kavya, and I'm a sophomore at CHS! I enjoy playing golf and hiking! I joined Endless Smiles to help raise awareness and help make a positive impact on children's lives!! I am so excited to be a part of the Endless Smiles community!!", '', '', 7, 0],
 ];
 for (const [position_title, name, bio, email, , order, vacant] of team) {
   db.prepare(

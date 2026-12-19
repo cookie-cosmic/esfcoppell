@@ -23,6 +23,16 @@ export const publicRouter = Router();
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const mediaUrl = (m: { stored_name: string } | null) => (m ? `/uploads/${m.stored_name}` : null);
+const teamPortraitUrls: Record<string, string> = {
+  'Manasvi Nalasani': '/assets/team/manasvi-nalasani.png',
+  'Koshika Praveen': '/assets/team/koshika-praveen.png',
+  'Sarish Dinesh Kumar': '/assets/team/sarish-dinesh-kumar.png',
+  'Nithiksha Saravanakumar': '/assets/team/nithiksha-saravanakumar.png',
+  'Adweik Nake': '/assets/team/adweik-nake.png',
+  'Anwita Pillai': '/assets/team/anwita-pillai.png',
+  'Siyona Sahu': '/assets/team/siyona-sahu.png',
+  'Kavya Passi': '/assets/team/kavya-passi.png',
+};
 
 function mediaById(id: string | null) {
   if (!id) return null;
@@ -103,7 +113,7 @@ publicRouter.get(
         email: r.vacant ? null : r.email,
         contact_label: r.vacant ? null : r.contact_label,
         contact_url: r.vacant ? null : r.contact_url,
-        photo_url: mediaUrl(photo),
+        photo_url: mediaUrl(photo) || (r.name ? teamPortraitUrls[r.name] ?? null : null),
         photo_alt: photo?.alt || r.name || r.position_title,
         photo_position: r.photo_position || '50% 50%',
         vacant: !!r.vacant,

@@ -41,7 +41,7 @@ export default function TeamAdmin() {
         <span className="spacer" />
         <button className="btn btn-primary btn-sm" onClick={() => setEditing({ position_order: (data?.length ?? 0) })}><IconPlus width={15} height={15} /> Add position</button>
       </div>
-      <p className="muted small">The public page renders these in order. Default order: President, Vice President, Co-Vice President, then the six Directors.</p>
+      <p className="muted small">The public page renders these in order. Default order: President, Vice President, Co-Vice President, then the five Directors.</p>
       {loading ? <Loading /> : null}
       {error ? <ErrorNote message={error} retry={reload} /> : null}
       <div className="stack">

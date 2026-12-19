@@ -1,6 +1,6 @@
 /**
  * reset:clean — removes ALL sample/demo records so the site contains only real data.
- * Keeps: site structure, homepage copy, goals, the nine leadership seats (marked vacant),
+ * Keeps: site structure, homepage copy, goals, the eight leadership seats (marked vacant),
  * computed statistics, settings, admin accounts, and the hero/logo media.
  * Deletes: students, submissions, decisions, service records, access codes, events,
  * activities, gallery items, manual stats, member names/bios, and unused media files.
@@ -13,12 +13,11 @@ const DEFAULT_SEATS = [
   'President',
   'Vice President',
   'Co-Vice President',
+  'Director of Marketing',
+  'Director of Events',
+  'Director of Membership',
   'Director of Fundraising',
   'Director of Operations',
-  'Director of Finances',
-  'Director of Marketing',
-  'Director of Programs',
-  'Director of Membership',
 ];
 
 console.log('*** reset:clean — removing sample/demo data ***');
@@ -39,7 +38,7 @@ db.exec(`
 // Vacate every leadership seat (structure stays, people go).
 db.prepare(`UPDATE team_members SET name = '', bio = '', email = NULL, contact_url = NULL, photo_id = NULL, vacant = 1, updated_at = ?`).run(nowIso());
 
-// If no seats exist yet (fresh database), create the nine required positions as vacant.
+// If no seats exist yet (fresh database), create the eight required positions as vacant.
 const seatCount = (db.prepare('SELECT COUNT(*) n FROM team_members').get() as { n: number }).n;
 if (seatCount === 0) {
   const ins = db.prepare(

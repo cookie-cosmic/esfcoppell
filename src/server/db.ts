@@ -292,6 +292,52 @@ try {
   console.error('[db] Supabase restore could not complete; continuing with the local database', error);
 }
 
+const teamProfilesSeeded = db.prepare(
+  'SELECT key FROM settings WHERE key = ?'
+).get('__team_profiles_seeded_v1');
+if (!teamProfilesSeeded) {
+  const teamProfiles = [
+    ['President', 'Manasvi Nalasani', "Hi! I'm Manasvi, a sophomore at CHS. I just moved here from Austin, but I started the Endless Smiles Foundation a couple of years ago to help children in my community who were facing medical difficulties. I'm really excited to work with y'all to help these kids!!"],
+    ['Vice President', 'Koshika Praveen', "Hi! I'm Koshika, and I'm also a sophomore at CHS. I'm really excited to be part of ESF and work with all of you guys to make a positive impact on our community. Some of my interests are photography and drawing. I'm looking forward to meet all of you and make a difference to our community."],
+    ['Co-Vice President', 'Sarish Dinesh Kumar', "Hi! I'm Sarish, and I'm a junior at CHS. I'm really excited to be part of ESF and make a big impact on the society around us. I believe that we should be able to make a positive impact on our society. My hobbies include soccer, reading, and researching. I am currently training for Ironman 70.3. I am excited to meet all of you."],
+    ['Director of Marketing', 'Nithiksha Saravanakumar', "Hi, I'm Nithiksha Saravanakumar, and I'm a sophomore at CHS! I enjoy playing pickleball and taking pictures! I joined Endless Smiles to help raise awareness and make a positive impact on children's lives!! I'm so excited to be a part of the Endless Smiles community!!"],
+    ['Director of Events', 'Adweik Nake', "Hi Everyone, I'm Adweik and I'm a sophomore here at CHS! I'm excited to get events rolling, and start helping children one step at a time through endless smiles! I hope to work with all of you to make this a memorable and impactful year, worth remembering!"],
+    ['Director of Membership', 'Anwita Pillai', "Hello, I'm Anwita and I'm a sophomore at CHS! My hobbies include reading and playing the piano. I'm glad to be involved with Endless Smiles and I'm looking forward to connecting with others, and being a part of something that brings joy to kids."],
+    ['Director of Fundraising', 'Siyona Sahu', "Hi, my name is Siyona. I am a sophomore at CHS. I joined Endless Smiles to be a part of a mission that makes children in need have a reason to smile. My hobbies are dancing, indulging in cinema, and trying new cuisines. Excited to raise money with y'all!"],
+    ['Director of Operations', 'Kavya Passi', "Hi, My name is Kavya, and I'm a sophomore at CHS! I enjoy playing golf and hiking! I joined Endless Smiles to help raise awareness and help make a positive impact on children's lives!! I am so excited to be a part of the Endless Smiles community!!"],
+  ] as const;
+  const existing = db.prepare(
+    'SELECT id, position_order FROM team_members ORDER BY position_order'
+  ).all() as { id: string; position_order: number }[];
+  const timestamp = nowIso();
+  db.transaction(() => {
+    teamProfiles.forEach(([position, name, bio], index) => {
+      const row = existing[index];
+      if (row) {
+        db.prepare(`
+          UPDATE team_members
+          SET position_title=?, position_order=?, name=?, bio=?, email=NULL,
+              contact_label=NULL, contact_url=NULL, vacant=0, is_public=1,
+              photo_position='50% 50%', updated_at=?
+          WHERE id=?
+        `).run(position, index, name, bio, timestamp, row.id);
+      } else {
+        db.prepare(`
+          INSERT INTO team_members
+          (id, position_title, position_order, name, bio, email, contact_label, contact_url,
+           photo_id, photo_position, vacant, is_public, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, '50% 50%', 0, 1, ?, ?)
+        `).run(`team_leadership_${index + 1}`, position, index, name, bio, timestamp, timestamp);
+      }
+    });
+    db.prepare('DELETE FROM team_members WHERE position_order >= ?').run(teamProfiles.length);
+    db.prepare(
+      'INSERT INTO settings (key, value_json, updated_at, updated_by) VALUES (?, ?, ?, NULL)'
+    ).run('__team_profiles_seeded_v1', 'true', timestamp);
+  })();
+  console.log('[db] Seeded the 2026-2027 leadership team profiles.');
+}
+
 const foundationProjects = [
   ['Wishes for Warriors', 'Surprise children with gifts they have wished for, creating unforgettable moments of joy and support.', 'Outreach'],
   ['Smile Sessions', 'Bring joy and creativity to children through arts and crafts, interactive playtime, and storytime.', 'Outreach'],
@@ -402,6 +448,7 @@ export function setSetting(key: string, value: unknown, actorId: string | null, 
 export function allSettings() {
   const out: Record<string, unknown> = { ...DEFAULT_SETTINGS };
   for (const row of db.prepare('SELECT key, value_json FROM settings').all() as { key: string; value_json: string }[]) {
+    if (row.key.startsWith('__')) continue;
     out[row.key] = JSON.parse(row.value_json);
   }
   return out;
