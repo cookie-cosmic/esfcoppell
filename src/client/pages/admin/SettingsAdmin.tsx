@@ -39,7 +39,12 @@ export default function SettingsAdmin({ session }: { session: SessionState }) {
     try {
       await api.post('/api/admin/sheets/resync');
       toast('success', 'Google Sheets resync started.');
-      setTimeout(reloadSheetsStatus, 12_000);
+      let polls = 0;
+      const statusPoll = window.setInterval(() => {
+        polls += 1;
+        reloadSheetsStatus();
+        if (polls >= 10) window.clearInterval(statusPoll);
+      }, 3_000);
     } catch (e) {
       toast('error', e instanceof ApiError ? e.message : 'Google Sheets resync failed.');
     } finally {
@@ -47,13 +52,24 @@ export default function SettingsAdmin({ session }: { session: SessionState }) {
     }
   };
 
+  const sheetsHealth = !sheetsStatus?.configured
+    ? { label: 'Not configured', badge: 'declined' }
+    : sheetsStatus.last_error
+      ? { label: 'Needs attention', badge: 'declined' }
+      : sheetsStatus.last_success_at
+        ? { label: 'Healthy', badge: 'approved' }
+        : { label: 'Waiting for first sync', badge: 'gray' };
+
   return (
     <>
       <div className="admin-topbar"><h1>Settings</h1><span className="spacer" /><span className="muted small">Changes apply immediately to the public site and validation rules.</span></div>
       <div className="grid grid-2">
         {isOwner ? (
           <section className="card card-pad">
-            <h3>Google Sheets backup</h3>
+            <div className="row" style={{ alignItems: 'flex-start', marginBottom: 4 }}>
+              <h3 style={{ flex: 1, margin: 0 }}>Google Sheets backup</h3>
+              <span className={`badge ${sheetsHealth.badge}`} aria-live="polite">{sheetsHealth.label}</span>
+            </div>
             <p className="muted small">Live mirror of volunteer records and submissions.</p>
             <dl className="kv">
               <dt>Configuration</dt>
@@ -63,11 +79,16 @@ export default function SettingsAdmin({ session }: { session: SessionState }) {
               <dt>Last success</dt>
               <dd>{sheetsStatus?.last_success_at ? new Date(sheetsStatus.last_success_at).toLocaleString() : 'None yet'}</dd>
               <dt>Last error</dt>
-              <dd className="tiny">{sheetsStatus?.last_error || '—'}</dd>
+              <dd className="tiny" style={{ color: sheetsStatus?.last_error ? 'var(--crimson-dark)' : 'inherit' }}>{sheetsStatus?.last_error || 'No errors reported'}</dd>
             </dl>
-            <button className="btn btn-sm btn-primary" disabled={!isOwner || resyncing || !sheetsStatus?.configured} onClick={resyncSheets}>
-              {resyncing ? <span className="spinner" /> : null} Resync all rows
-            </button>
+            <div className="row" style={{ marginTop: 16 }}>
+              <button className="btn btn-sm btn-primary" disabled={!isOwner || resyncing || !sheetsStatus?.configured} onClick={resyncSheets}>
+                {resyncing ? <span className="spinner" /> : null} Resync all rows
+              </button>
+              <button className="btn btn-sm btn-outline" disabled={resyncing} onClick={reloadSheetsStatus}>
+                Refresh status
+              </button>
+            </div>
           </section>
         ) : null}
         <section className="card card-pad">
