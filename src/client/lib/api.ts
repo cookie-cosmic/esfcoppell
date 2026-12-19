@@ -95,14 +95,18 @@ export const staffToken = {
   },
 };
 
-async function request<T>(method: string, path: string, body?: unknown, isForm?: boolean): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, isForm?: boolean, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = {};
   if (body && !isForm) headers['Content-Type'] = 'application/json';
   const token = path.startsWith('/api/admin') ? staffToken.get() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 20_000);
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  else signal?.addEventListener('abort', abort, { once: true });
+  const timeout = window.setTimeout(abort, 20_000);
   let res: Response;
+  let text: string;
   try {
     res = await fetch(`${BASE}${path}`, {
       method,
@@ -111,15 +115,16 @@ async function request<T>(method: string, path: string, body?: unknown, isForm?:
       body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
       signal: controller.signal,
     });
+    text = await res.text();
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
+    if (!signal?.aborted && controller.signal.aborted) {
       throw new ApiError(408, 'The server took too long to respond. Please try again.');
     }
     throw error;
   } finally {
     window.clearTimeout(timeout);
+    signal?.removeEventListener('abort', abort);
   }
-  const text = await res.text();
   let data: any = null;
   try {
     data = text ? JSON.parse(text) : null;
@@ -138,7 +143,7 @@ async function request<T>(method: string, path: string, body?: unknown, isForm?:
 }
 
 export const api = {
-  get: <T = any>(path: string) => request<T>('GET', path),
+  get: <T = any>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, undefined, signal),
   post: <T = any>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T = any>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   put: <T = any>(path: string, body?: unknown) => request<T>('PUT', path, body),

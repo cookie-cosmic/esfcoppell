@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApi, usePageTitle, useReveal } from '../lib/hooks';
 import { fmtDate, fmtDateTime } from '../lib/format';
-import { CountUp, EmptyState, ErrorNote, Loading, Marquee, SmartImage } from '../components/ui';
+import { CountUp, EmptyState, ErrorNote, Marquee, SmartImage } from '../components/ui';
 import { IconArrow, IconCalendar, IconHeart, IconHands, IconStar, IconMedal, IconSparkle } from '../components/icons';
 import { assetUrl } from '../lib/api';
 
@@ -15,7 +15,7 @@ const GOAL_ICONS: Record<string, React.ComponentType<any>> = {
 
 export default function Home() {
   usePageTitle('Home');
-  const { data: rawContent, loading, error, reload } = useApi<any>('/api/site/content');
+  const { data: rawContent, loading, reload } = useApi<any>('/api/site/content');
   const { data: programs } = useApi<any[]>('/api/activities');
   const { data: events } = useApi<any[]>('/api/events?scope=upcoming');
   const heroRef = useReveal<HTMLDivElement>();
@@ -24,19 +24,32 @@ export default function Home() {
   const programsRef = useReveal<HTMLDivElement>();
   const galleryRef = useReveal<HTMLDivElement>();
 
-  if (loading) return <div className="container section"><Loading label="Loading the chapter homepage…" /></div>;
-  if (error || !rawContent) return <div className="container section"><ErrorNote message={error ?? 'No content'} retry={reload} /></div>;
-
-  const content = {
-    ...rawContent,
-    hero: rawContent.hero ?? {},
-    mission: rawContent.mission ?? {},
-    titles: rawContent.titles ?? {},
-    join: rawContent.join ?? {},
+  const liveContent = rawContent && typeof rawContent === 'object' && !Array.isArray(rawContent) ? rawContent : null;
+  const fallbackHero = {
+    eyebrow: 'Coppell Chapter · Coppell, Texas',
+    title: 'Endless Smiles Foundation',
+    subtitle: 'We bring Coppell students together to support children and families through volunteering, outreach, and fundraising.',
+    cta_primary_href: '/programs',
+    cta_primary_label: 'Explore Programs & Events',
+    cta_secondary_href: '/hours',
+    cta_secondary_label: 'Volunteer Hours',
   };
-  const sections: string[] = Array.isArray(content.sections) && content.sections.length
-    ? content.sections
-    : ['hero', 'featured', 'mission', 'stats', 'goals', 'programs', 'gallery', 'join'];
+  const content = {
+    ...liveContent,
+    hero: { ...fallbackHero, ...liveContent?.hero },
+    mission: {
+      title: 'Small acts make a difference',
+      body: 'Find an activity that fits your schedule, or log the time you already volunteered.',
+      ...liveContent?.mission,
+    },
+    titles: liveContent?.titles ?? {},
+    join: liveContent?.join ?? {},
+  };
+  const sections: string[] = !liveContent
+    ? ['hero', 'mission']
+    : Array.isArray(content.sections) && content.sections.length
+      ? content.sections
+      : ['hero', 'featured', 'mission', 'stats', 'goals', 'programs', 'gallery', 'join'];
   const featuredPrograms = (Array.isArray(programs) ? programs : []).filter((p) => p.featured_on_home).slice(0, 3);
   const upcoming = (Array.isArray(events) ? events : []).slice(0, 3);
 
@@ -208,5 +221,14 @@ export default function Home() {
     ),
   };
 
-  return <>{sections.map((key) => render[key]?.() ?? null)}</>;
+  return <>
+    {sections.map((key) => render[key]?.() ?? null)}
+    {!liveContent && (
+      <div className="container section-tight" role="status">
+        {loading ? <p className="muted">Loading latest chapter updates…</p> : (
+          <ErrorNote message="Live chapter updates are temporarily unavailable." retry={reload} />
+        )}
+      </div>
+    )}
+  </>;
 }

@@ -10,27 +10,32 @@ export function useApi<T>(path: string | null, deps: unknown[] = []) {
   const [loading, setLoading] = useState(!!path);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const alive = useRef(true);
-  useEffect(() => () => void (alive.current = false), []);
   useEffect(() => {
     if (!path) {
       setData(null);
+      setError(null);
       setLoading(false);
       return;
     }
+    // Scope each response to its own request, including StrictMode's
+    // setup/cleanup replay and rapid reloads.
+    const request = new AbortController();
     setLoading(data === null);
     setError(null);
     api
-      .get<T>(path)
-      .then((d) => {
-        if (alive.current) setData(d);
+      .get<T>(path, request.signal)
+      .then((result) => {
+        if (!request.signal.aborted) setData(result);
       })
-      .catch((e: ApiError) => {
-        if (alive.current) setError(e.message);
+      .catch((error: unknown) => {
+        if (!request.signal.aborted) {
+          setError(error instanceof Error ? error.message : 'Could not load this information.');
+        }
       })
       .finally(() => {
-        if (alive.current) setLoading(false);
+        if (!request.signal.aborted) setLoading(false);
       });
+    return () => request.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, reloadKey, ...deps]);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);

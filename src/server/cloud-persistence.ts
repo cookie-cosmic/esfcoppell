@@ -59,6 +59,9 @@ const pool = enabled
       max: 3,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
+      // Keep the existing connection deadline, and bound the wait for a
+      // response after the pool has already acquired a connection.
+      query_timeout: 20_000,
       keepAlive: true,
     })
   : null;
