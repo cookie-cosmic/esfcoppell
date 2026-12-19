@@ -103,7 +103,7 @@ export default function Team() {
                 <div className="pyr-row two">{tier2.map((m, i) => <Seat key={m.id} m={m} index={i + 1} />)}</div>
               </div>
               <div className="pyr-tier t3">
-                <div className="pyr-row three">{tier3.map((m, i) => <Seat key={m.id} m={m} index={i + 3} />)}</div>
+                <div className="pyr-row pair">{tier3.map((m, i) => <Seat key={m.id} m={m} index={i + 3} />)}</div>
               </div>
               {tier4.length ? (
                 <div className="pyr-tier t4">
