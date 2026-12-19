@@ -58,8 +58,8 @@ export default function Team() {
   const members = [...asArray(data)].sort((a, b) => a.order - b.order);
   const tier1 = members.slice(0, 1);
   const tier2 = members.slice(1, 3);
-  const tier3 = members.slice(3, 6);
-  const tier4 = members.slice(6);
+  const tier3 = members.slice(3, 5);
+  const tier4 = members.slice(5);
 
   return (
     <>
@@ -96,7 +96,7 @@ export default function Team() {
               </div>
               {tier4.length ? (
                 <div className="pyr-tier t4">
-                  <div className="pyr-row pair">{tier4.map((m, i) => <Seat key={m.id} m={m} index={i + 6} />)}</div>
+                  <div className="pyr-row three">{tier4.map((m, i) => <Seat key={m.id} m={m} index={i + 5} />)}</div>
                 </div>
               ) : null}
               {!members.length ? (
