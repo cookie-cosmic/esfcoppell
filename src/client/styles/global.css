@@ -700,10 +700,11 @@ a, button, input, select, textarea, label, .badge, .progress, .tabs button, .cod
 .pyr-row { display: grid; gap: 28px; justify-content: center; }
 .pyr-row.one { grid-template-columns: minmax(280px, 340px); }
 .pyr-row.two { grid-template-columns: repeat(2, minmax(260px, 330px)); }
+.pyr-row.pair { grid-template-columns: repeat(2, minmax(260px, 330px)); justify-content: center; }
 .pyr-row.three { grid-template-columns: repeat(3, minmax(250px, 320px)); }
 @media (max-width: 1000px) { .pyr-row.three { grid-template-columns: repeat(2, minmax(250px, 340px)); } }
 @media (max-width: 640px) {
-  .pyr-row.one, .pyr-row.two, .pyr-row.three { grid-template-columns: minmax(0, 1fr); max-width: 360px; margin: 0 auto; }
+  .pyr-row.one, .pyr-row.two, .pyr-row.pair, .pyr-row.three { grid-template-columns: minmax(0, 1fr); max-width: 360px; margin: 0 auto; }
   .pyramid { gap: 62px; }
 }
 
